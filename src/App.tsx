@@ -47,6 +47,9 @@ export default function App() {
           <Route path="/pay" element={<Pay />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Home />} />
+          <Route path="/admin/gate" element={<Gate />} />
+          <Route path="/admin/attendance" element={<AdminAttendance />} />
+          <Route path="/checkin" element={<CheckIn />} />
         </Routes>
       </AuthProvider>
     </HashRouter>
