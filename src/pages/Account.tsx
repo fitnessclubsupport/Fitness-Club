@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 
@@ -7,50 +7,71 @@ type Membership = {
   status: string
   start_date: string | null
   end_date: string | null
-  plans: { name: string } | null
+  plans: { name: string; price_inr: number } | null
 }
 
 export default function Account() {
   const { session, profile, loading } = useAuth()
   const [ms, setMs] = useState<Membership | null>(null)
+  const [done, setDone] = useState(false)
 
   useEffect(() => {
     if (!session) return
     supabase
       .from('memberships')
-      .select('status,start_date,end_date,plans(name)')
+      .select('status,start_date,end_date,plans(name,price_inr)')
       .eq('user_id', session.user.id)
       .order('requested_at', { ascending: false })
       .limit(1)
-      .then(({ data }) => setMs((data?.[0] as unknown as Membership) ?? null))
+      .then(({ data }) => {
+        setMs((data?.[0] as unknown as Membership) ?? null)
+        setDone(true)
+      })
   }, [session])
 
-  if (loading) return <p className="p-6">Loading…</p>
+  if (loading || (session && !done)) return <p className="p-6">Loading…</p>
   if (!session) return <Navigate to="/login" replace />
 
-  const status = profile?.status
+  const blocked = profile?.status === 'suspended' || profile?.status === 'rejected'
+  const unlocked = !blocked && (ms?.status === 'payment_submitted' || ms?.status === 'active')
+
   return (
     <main className="mx-auto max-w-xl p-6">
       <h1 className="text-3xl font-black">Hi{profile?.full_name ? ', ' + profile.full_name : ''}</h1>
 
-      <div className="mt-6 rounded-2xl bg-neutral-900 p-5">
-        <p className="text-sm text-neutral-400">Account status</p>
-        <p className="text-xl font-bold capitalize text-lime-400">{status ?? 'unknown'}</p>
-        {status === 'pending' && (
-          <p className="mt-2 text-sm text-neutral-300">
-            Your request has been received. The gym will activate your membership after confirming payment.
-          </p>
-        )}
-        {status === 'suspended' && <p className="mt-2 text-sm text-neutral-300">Please contact the gym.</p>}
-        {status === 'rejected' && <p className="mt-2 text-sm text-neutral-300">Your request was not approved. Please contact the gym.</p>}
-      </div>
+      {blocked && (
+        <p className="mt-6 rounded-2xl bg-red-900/50 p-5">Your account is not active. Please contact the gym.</p>
+      )}
 
-      {ms && (
-        <div className="mt-4 rounded-2xl bg-neutral-900 p-5">
-          <p className="text-sm text-neutral-400">Membership request</p>
-          <p className="font-bold">{ms.plans?.name}</p>
-          <p className="text-sm capitalize text-neutral-300">{ms.status}</p>
-          {ms.end_date && <p className="text-sm text-neutral-300">Valid until {ms.end_date}</p>}
+      {!blocked && !ms && (
+        <p className="mt-6 rounded-2xl bg-neutral-900 p-5">No membership request found. Please contact the gym.</p>
+      )}
+
+      {!blocked && ms?.status === 'pending' && (
+        <div className="mt-6 rounded-2xl bg-neutral-900 p-5">
+          <p className="font-bold">{ms.plans?.name}: payment needed</p>
+          <p className="mt-1 text-sm text-neutral-300">
+            Complete your payment and submit the transaction ID and screenshot to unlock your member area.
+          </p>
+          <Link to="/pay" className="mt-4 inline-block rounded-full bg-lime-400 px-5 py-2 font-bold text-black">
+            Pay now
+          </Link>
+        </div>
+      )}
+
+      {unlocked && ms && (
+        <div className="mt-6 rounded-2xl bg-neutral-900 p-5">
+          <p className="text-sm text-neutral-400">Member access</p>
+          <p className="text-xl font-bold text-lime-400">Unlocked</p>
+          <p className="mt-2 font-semibold">{ms.plans?.name}</p>
+          {ms.status === 'payment_submitted' ? (
+            <p className="mt-1 text-sm text-neutral-300">
+              Payment submitted. The gym will verify it. Gym entry check-in opens once it is verified.
+            </p>
+          ) : (
+            ms.end_date && <p className="mt-1 text-sm text-neutral-300">Verified. Valid until {ms.end_date}.</p>
+          )}
+          <p className="mt-3 text-xs text-neutral-500">Your workout dashboard and streaks arrive in a later update.</p>
         </div>
       )}
 
