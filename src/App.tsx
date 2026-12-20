@@ -5,20 +5,28 @@ import Register from './pages/Register'
 import Login from './pages/Login'
 import Account from './pages/Account'
 import Pay from './pages/Pay'
+import Admin from './pages/Admin'
 
 function Header() {
-  const { session } = useAuth()
+  const { session, profile } = useAuth()
   return (
     <header className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-800 bg-neutral-950/90 px-4 py-3 backdrop-blur">
       <Link to="/" className="font-extrabold tracking-tight">
         FC <span className="text-lime-400">WILSON GARDEN</span>
       </Link>
-      <Link
-        to={session ? '/account' : '/login'}
-        className="rounded-full bg-lime-400 px-4 py-1.5 text-sm font-bold text-black"
-      >
-        {session ? 'My Account' : 'Login'}
-      </Link>
+      <div className="flex items-center gap-2">
+        {profile?.role === 'admin' && (
+          <Link to="/admin" className="rounded-full border border-neutral-700 px-3 py-1.5 text-sm font-bold">
+            Admin
+          </Link>
+        )}
+        <Link
+          to={session ? '/account' : '/login'}
+          className="rounded-full bg-lime-400 px-4 py-1.5 text-sm font-bold text-black"
+        >
+          {session ? 'My Account' : 'Login'}
+        </Link>
+      </div>
     </header>
   )
 }
@@ -34,6 +42,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/account" element={<Account />} />
           <Route path="/pay" element={<Pay />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </AuthProvider>
