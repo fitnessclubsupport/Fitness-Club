@@ -4,6 +4,7 @@ import Home from './pages/Home'
 import Register from './pages/Register'
 import Login from './pages/Login'
 import Account from './pages/Account'
+import Pay from './pages/Pay'
 
 function Header() {
   const { session } = useAuth()
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/pay" element={<Pay />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </AuthProvider>
