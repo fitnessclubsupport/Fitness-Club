@@ -19,7 +19,7 @@ export default function Gate() {
       if (stop) return
       if (error) return setErr(error.message)
       setErr(null)
-      const url = `${location.origin}${location.pathname}#/checkin?t=${data}`
+      const url = `${location.origin}${import.meta.env.BASE_URL}#/checkin?t=${data}`
       const png = await QRCode.toDataURL(url, { width: 600, margin: 2 })
       if (stop) return
       setImg(png)
