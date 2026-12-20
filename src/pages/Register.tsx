@@ -75,7 +75,7 @@ export default function Register() {
     })
     setBusy(false)
     if (ins.error) return setErr('Account created, but the request failed: ' + ins.error.message)
-    nav('/account')
+        nav('/pay')
   }
 
   if (msg)
