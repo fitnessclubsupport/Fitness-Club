@@ -6,6 +6,9 @@ import Login from './pages/Login'
 import Account from './pages/Account'
 import Pay from './pages/Pay'
 import Admin from './pages/Admin'
+import Gate from './pages/Gate'
+import CheckIn from './pages/CheckIn'
+import AdminAttendance from './pages/AdminAttendance'
 
 function Header() {
   const { session, profile } = useAuth()
