@@ -502,6 +502,9 @@ export default function Admin() {
         <Link to="/admin/gate" className="rounded-full bg-lime-400 px-4 py-1.5 font-bold text-black">Gate QR screen</Link>
         <Link to="/admin/attendance" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Attendance</Link>
         <Link to="/admin/workouts" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Workouts</Link>
+        <Link to="/admin/routines" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Routines</Link>
+        <Link to="/admin/renewals" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Renewals</Link>
+        <Link to="/admin/content" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Website content</Link>
       </div>
       <div className="my-4 flex gap-2 overflow-x-auto">
         {TABS.map(([k, label]) => (
@@ -520,4 +523,8 @@ export default function Admin() {
       {tab === 'overview' && <Overview />}
       {tab === 'payments' && <Payments />}
       {tab === 'members' && <Members />}
-      {tab
+      {tab === 'plans' && <Plans />}
+      {tab === 'settings' && <Settings />}
+    </main>
+  )
+}

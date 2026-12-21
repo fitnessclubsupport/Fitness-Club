@@ -12,18 +12,6 @@ type Plan = {
 }
 type Settings = { address: string | null; phone: string | null; email: string | null; hours_text: string | null }
 
-const SERVICES = [
-  'Strength Training',
-  'Cardio Workouts',
-  'CrossFit',
-  'HIIT',
-  'Kickboxing',
-  'Personal Training',
-  'Fat Loss Programmes',
-  'Muscle Gain Training',
-  'Nutrition Guidance'
-]
-
 function PlanCard({ plan }: { plan: Plan }) {
   return (
     <div className="rounded-2xl bg-neutral-900 p-5">
@@ -45,6 +33,7 @@ export default function Home() {
   const [gymName, setGymName] = useState('Fitness Club Wilson Garden')
   const [settings, setSettings] = useState<Settings | null>(null)
   const [plans, setPlans] = useState<Plan[]>([])
+  const [services, setServices] = useState<{ id: string; name: string; description: string | null }[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -59,6 +48,8 @@ export default function Home() {
         .from('plans')
         .select('id,kind,name,price_inr,features,offer_text')
         .order('sort_order')
+      const sv = await supabase.from('services').select('id,name,description').order('sort_order')
+      if (sv.data) setServices(sv.data)
       if (g.data) setGymName(g.data.name)
       if (s.data) setSettings(s.data)
       if (p.error) setError(p.error.message)
@@ -93,9 +84,9 @@ export default function Home() {
       <section className="px-5 py-8">
         <h2 className="text-2xl font-extrabold">Our Services</h2>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          {SERVICES.map((s) => (
-            <div key={s} className="rounded-xl bg-neutral-900 p-4 text-sm font-semibold">
-              {s}
+          {services.map((s) => (
+            <div key={s.id} className="rounded-xl bg-neutral-900 p-4 text-sm font-semibold">
+              {s.name}
             </div>
           ))}
         </div>

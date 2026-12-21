@@ -135,7 +135,7 @@ function ExerciseCard({
 }
 
 export default function Workout() {
-  const { slug } = useParams()
+  const { slug, id: routineId } = useParams()
   const { session, loading } = useAuth()
   const [cat, setCat] = useState<Cat | null>(null)
   const [exs, setExs] = useState<Ex[]>([])
@@ -151,8 +151,39 @@ export default function Workout() {
   const [message] = useState(() => DONE_MESSAGES[Math.floor(Math.random() * DONE_MESSAGES.length)])
 
   useEffect(() => {
-    if (!session || !slug) return
+    if (!session || (!slug && !routineId)) return
     ;(async () => {
+      if (routineId) {
+        const r = await supabase.from('routines').select('id,name,description').eq('id', routineId).maybeSingle()
+        if (r.data) {
+          setCat({ id: r.data.id, slug: '', name: r.data.name, description: r.data.description })
+          const e = await supabase
+            .from('routine_exercises')
+            .select('position,sets,reps,rest_seconds,exercises(id,name,target_muscles,starting_position,technique,steps,sets,reps,rest_seconds,safety_tips,beginner_alternative,image_url,active)')
+            .eq('routine_id', routineId)
+            .order('position')
+          if (e.error) setErr(e.error.message)
+          const rows =
+            (e.data as unknown as {
+              sets: number | null
+              reps: string | null
+              rest_seconds: number | null
+              exercises: (Ex & { active: boolean }) | null
+            }[]) || []
+          setExs(
+            rows
+              .filter((x, i, arr) => x.exercises && x.exercises.active && arr.findIndex((y) => y.exercises?.id === x.exercises!.id) === i)
+              .map((x) => ({
+                ...x.exercises!,
+                sets: x.sets ?? x.exercises!.sets,
+                reps: x.reps ?? x.exercises!.reps,
+                rest_seconds: x.rest_seconds ?? x.exercises!.rest_seconds
+              }))
+          )
+        }
+        setReady(true)
+        return
+      }
       const c = await supabase.from('workout_categories').select('id,slug,name,description').eq('slug', slug).maybeSingle()
       if (c.data) {
         setCat(c.data as Cat)
@@ -167,7 +198,7 @@ export default function Workout() {
       }
       setReady(true)
     })()
-  }, [session, slug])
+  }, [session, slug, routineId])
 
   useEffect(() => {
     if (!started || !running) return
@@ -197,12 +228,9 @@ export default function Workout() {
     setErr(null)
     setSaving(true)
     const details = exs.map((e) => ({ exercise_id: e.id, done: getLog(e.id).done, reps: getLog(e.id).reps }))
-    const { data, error } = await supabase.rpc('complete_workout', {
-      p_category: cat!.id,
-      p_started: startedAt,
-      p_duration: elapsed,
-      p_details: details
-    })
+    const { data, error } = routineId
+      ? await supabase.rpc('complete_routine_workout', { p_routine: cat!.id, p_started: startedAt, p_duration: elapsed, p_details: details })
+      : await supabase.rpc('complete_workout', { p_category: cat!.id, p_started: startedAt, p_duration: elapsed, p_details: details })
     setSaving(false)
     if (error) return setErr(error.message)
     setRunning(false)
@@ -240,7 +268,7 @@ export default function Workout() {
   return (
     <main className="mx-auto max-w-xl space-y-4 p-5 pb-32">
       <Link to="/member" className="text-sm text-lime-400">← Back</Link>
-      <h1 className="text-3xl font-black uppercase">{cat.name} day</h1>
+      <h1 className="text-3xl font-black uppercase">{routineId ? cat.name : cat.name + ' day'}</h1>
       {cat.description && <p className="text-sm text-neutral-400">{cat.description}</p>}
 
       <div className="sticky top-14 z-10 flex items-center justify-between rounded-2xl bg-neutral-900/95 p-3 backdrop-blur">

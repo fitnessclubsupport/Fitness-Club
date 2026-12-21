@@ -14,7 +14,9 @@ type Sess = {
   sets_completed: number
   total_reps: number
   workout_categories: { name: string } | null
+  routines: { name: string } | null
 }
+type RoutineLite = { id: string; name: string; description: string | null }
 
 const MILESTONES = [3, 7, 15, 30, 50, 100]
 const QUOTES = [
@@ -75,6 +77,17 @@ function Calendar({ days }: { days: Set<string> }) {
   )
 }
 
+function pickMembership(list: Ms[]): Ms | null {
+  const today = new Date().toLocaleDateString('en-CA')
+  const act = list
+    .filter((x) => x.status === 'active' && x.end_date && x.end_date >= today)
+    .sort((a, b) => (b.end_date! > a.end_date! ? 1 : -1))
+  if (act.length) return act[0]
+  const sub = list.find((x) => x.status === 'payment_submitted')
+  if (sub) return sub
+  return list[0] ?? null
+}
+
 export default function Member() {
   const { session, profile, loading } = useAuth()
   const [cats, setCats] = useState<Cat[]>([])
@@ -82,6 +95,7 @@ export default function Member() {
   const [ms, setMs] = useState<Ms | null>(null)
   const [att, setAtt] = useState<Set<string>>(new Set())
   const [sessions, setSessions] = useState<Sess[]>([])
+  const [routines, setRoutines] = useState<RoutineLite[]>([])
   const [ready, setReady] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -92,7 +106,7 @@ export default function Member() {
       const y = now.getFullYear()
       const mm = String(now.getMonth() + 1).padStart(2, '0')
       const last = new Date(y, now.getMonth() + 1, 0).getDate()
-      const [c, s, m, a, w] = await Promise.all([
+      const [c, s, m, a, w, r] = await Promise.all([
         supabase.from('workout_categories').select('id,slug,name,description').order('sort_order'),
         supabase.rpc('my_streaks'),
         supabase
@@ -100,19 +114,25 @@ export default function Member() {
           .select('status,end_date,plans(name)')
           .eq('user_id', session.user.id)
           .order('requested_at', { ascending: false })
-          .limit(1),
+          .limit(10),
         supabase.from('attendance').select('attended_on').gte('attended_on', `${y}-${mm}-01`).lte('attended_on', `${y}-${mm}-${last}`),
         supabase
           .from('workout_sessions')
-          .select('id,completed_at,duration_seconds,exercises_completed,sets_completed,total_reps,workout_categories(name)')
+          .select('id,completed_at,duration_seconds,exercises_completed,sets_completed,total_reps,workout_categories(name),routines(name)')
           .order('completed_at', { ascending: false })
-          .limit(30)
+          .limit(30),
+        supabase.from('routine_assignments').select('routines(id,name,description)').eq('user_id', session.user.id).eq('active', true)
       ])
-      const bad = c.error || s.error || m.error || a.error || w.error
+      const bad = c.error || s.error || m.error || a.error || w.error || r.error
       if (bad) setErr(bad.message)
       setCats((c.data as Cat[]) || [])
       setStats((s.data as Stats) ?? null)
-      setMs((m.data?.[0] as unknown as Ms) ?? null)
+      setMs(pickMembership((m.data as unknown as Ms[]) || []))
+      setRoutines(
+        ((r.data as unknown as { routines: RoutineLite | null }[]) || [])
+          .map((x) => x.routines)
+          .filter((x): x is RoutineLite => !!x)
+      )
       setAtt(new Set((a.data ?? []).map((r: { attended_on: string }) => r.attended_on)))
       setSessions((w.data as unknown as Sess[]) || [])
       setReady(true)
@@ -128,13 +148,21 @@ export default function Member() {
     !blocked &&
     (ms?.status === 'payment_submitted' || (ms?.status === 'active' && !!ms.end_date && ms.end_date >= today))
 
+  const daysLeft =
+    ms?.status === 'active' && ms.end_date
+      ? Math.round((new Date(ms.end_date).getTime() - new Date(today).getTime()) / 864e5)
+      : null
+
   if (!unlocked)
     return (
       <main className="mx-auto max-w-xl p-6">
         <p className="rounded-2xl bg-neutral-900 p-5">
           Your member area is not active right now. Check your membership on your account page.
         </p>
-        <Link to="/account" className="mt-4 inline-block text-lime-400">My account</Link>
+        <div className="mt-4 flex gap-4">
+          <Link to="/account" className="text-lime-400">My account</Link>
+          <Link to="/renew" className="text-lime-400">Renew membership</Link>
+        </div>
       </main>
     )
 
@@ -153,9 +181,16 @@ export default function Member() {
           {ms?.plans?.name}
           {ms?.status === 'active' && ms.end_date ? ' · valid until ' + ms.end_date : ' · payment awaiting verification'}
         </p>
+        <Link to="/profile" className="text-sm text-lime-400">My profile</Link>
       </div>
 
       {err && <p className="rounded bg-red-900/50 p-3 text-sm">{err}</p>}
+
+      {daysLeft !== null && daysLeft <= 7 && (
+        <Link to="/renew" className="block rounded-2xl bg-orange-500/20 p-4 text-sm text-orange-300">
+          {daysLeft === 0 ? 'Your membership ends today.' : `Your membership ends in ${daysLeft} days.`} Tap to renew.
+        </Link>
+      )}
 
       <section className="rounded-3xl bg-neutral-900 p-5">
         <p className="text-4xl font-black">
@@ -193,6 +228,20 @@ export default function Member() {
         </div>
       </section>
 
+      {routines.length > 0 && (
+        <section>
+          <h2 className="text-xl font-extrabold">Your workouts from the gym</h2>
+          <div className="mt-3 space-y-2">
+            {routines.map((r) => (
+              <Link key={r.id} to={'/routine/' + r.id} className="block rounded-2xl bg-neutral-900 p-4 active:scale-95">
+                <p className="font-bold">{r.name}</p>
+                {r.description && <p className="text-sm text-neutral-400">{r.description}</p>}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section>
         <h2 className="text-2xl font-black uppercase leading-tight">What are we training today?</h2>
         <div className="mt-3 grid grid-cols-2 gap-3">
@@ -220,7 +269,7 @@ export default function Member() {
           {sessions.slice(0, 5).map((s) => (
             <div key={s.id} className="rounded-xl bg-neutral-900 p-3 text-sm">
               <div className="flex justify-between">
-                <span className="font-bold">{s.workout_categories?.name}</span>
+                <span className="font-bold">{s.workout_categories?.name ?? s.routines?.name ?? 'Custom workout'}</span>
                 <span className="text-neutral-400">
                   {new Date(s.completed_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                 </span>

@@ -30,6 +30,7 @@ type Sess = {
   sets_completed: number
   total_reps: number
   workout_categories: { name: string } | null
+  routines: { name: string } | null
 }
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -68,7 +69,7 @@ export default function AdminMember() {
         supabase.from('attendance').select('attended_on').eq('user_id', id).gte('attended_on', since).order('attended_on', { ascending: false }),
         supabase
           .from('workout_sessions')
-          .select('id,completed_at,duration_seconds,exercises_completed,sets_completed,total_reps,workout_categories(name)')
+          .select('id,completed_at,duration_seconds,exercises_completed,sets_completed,total_reps,workout_categories(name),routines(name)')
           .eq('user_id', id)
           .order('completed_at', { ascending: false })
           .limit(10),
@@ -174,7 +175,7 @@ export default function AdminMember() {
         {sess.length === 0 && <p className="text-sm text-neutral-400">No workouts logged.</p>}
         {sess.map((s) => (
           <div key={s.id} className="py-1 text-sm">
-            <span className="font-semibold">{s.workout_categories?.name}</span>{' '}
+            <span className="font-semibold">{s.workout_categories?.name ?? s.routines?.name ?? 'Custom workout'}</span>{' '}
             <span className="text-neutral-400">
               · {fmtDate(s.completed_at)} · {s.exercises_completed} exercises · {s.sets_completed} sets · {s.total_reps} reps · {Math.round(s.duration_seconds / 60)} min
             </span>
