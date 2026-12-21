@@ -71,7 +71,9 @@ export default function Account() {
           ) : (
             ms.end_date && <p className="mt-1 text-sm text-neutral-300">Verified. Valid until {ms.end_date}.</p>
           )}
-          <p className="mt-3 text-xs text-neutral-500">Your workout dashboard and streaks arrive in a later update.</p>
+                    <Link to="/member" className="mt-4 inline-block rounded-full bg-lime-400 px-5 py-2 font-bold text-black">
+            Open my dashboard
+          </Link>
         </div>
       )}
 
