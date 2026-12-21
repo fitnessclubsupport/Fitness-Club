@@ -113,10 +113,11 @@ export default function Account() {
         </Link>
       )}
 
-      <div className="mt-8">
+      <div className="mt-8 flex flex-wrap items-center gap-4">
         <button onClick={() => supabase.auth.signOut()} className="rounded-full border border-neutral-700 px-5 py-2 text-sm">
           Log out
         </button>
+        <Link to="/reset-password" className="text-sm text-lime-400 underline">Change password</Link>
       </div>
     </main>
   )

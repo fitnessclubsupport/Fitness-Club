@@ -64,7 +64,7 @@ export default function AdminMember() {
       const since = new Date(Date.now() - 60 * 864e5).toLocaleDateString('en-CA')
       const [a, b, c, d, e, f] = await Promise.all([
         supabase.from('profiles').select('full_name,phone,email,date_of_birth,gender,height_cm,status,photo_path').eq('id', id).single(),
-        supabase.from('member_private').select('blood_group,emergency_name,emergency_phone,medical_conditions,allergies').eq('user_id', id).maybeSingle(),
+        supabase.rpc('get_member_private', { p_user: id }),
         supabase.from('memberships').select('status,start_date,end_date,plans(name)').eq('user_id', id).order('requested_at', { ascending: false }).limit(10),
         supabase.from('attendance').select('attended_on').eq('user_id', id).gte('attended_on', since).order('attended_on', { ascending: false }),
         supabase

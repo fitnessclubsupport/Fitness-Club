@@ -505,6 +505,7 @@ export default function Admin() {
         <Link to="/admin/routines" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Routines</Link>
         <Link to="/admin/renewals" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Renewals</Link>
         <Link to="/admin/content" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Website content</Link>
+        <Link to="/admin/tools" className="rounded-full border border-neutral-600 px-4 py-1.5 font-bold">Admin tools</Link>
       </div>
       <div className="my-4 flex gap-2 overflow-x-auto">
         {TABS.map(([k, label]) => (

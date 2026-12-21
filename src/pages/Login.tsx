@@ -32,6 +32,9 @@ export default function Login() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+      <p className="mt-3 text-sm">
+        <Link to="/forgot" className="text-lime-400">Forgot password?</Link>
+      </p>
       <p className="mt-4 text-sm text-neutral-400">
         New here? <Link to="/register" className="text-lime-400">Join now</Link>
       </p>
