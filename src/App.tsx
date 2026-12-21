@@ -9,6 +9,8 @@ import Admin from './pages/Admin'
 import Gate from './pages/Gate'
 import CheckIn from './pages/CheckIn'
 import AdminAttendance from './pages/AdminAttendance'
+import Member from './pages/Member'
+import Workout from './pages/Workout'
 
 function Header() {
   const { session, profile } = useAuth()
@@ -50,6 +52,8 @@ export default function App() {
           <Route path="/admin/gate" element={<Gate />} />
           <Route path="/admin/attendance" element={<AdminAttendance />} />
           <Route path="/checkin" element={<CheckIn />} />
+          <Route path="/member" element={<Member />} />
+          <Route path="/workout/:slug" element={<Workout />} />
         </Routes>
       </AuthProvider>
     </HashRouter>
