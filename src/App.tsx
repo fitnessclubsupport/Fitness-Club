@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { HashRouter, Routes, Route, Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { HashRouter, Routes, Route, Link, useNavigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import InstallPrompt from './components/InstallPrompt'
 import Home from './pages/Home'
@@ -20,6 +20,9 @@ import AdminWorkouts from './pages/AdminWorkouts'
 import AdminRoutines from './pages/AdminRoutines'
 import AdminRenewals from './pages/AdminRenewals'
 import AdminContent from './pages/AdminContent'
+import AdminTools from './pages/AdminTools'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import { About, Services, PlansPage, PersonalTraining, Gallery, Testimonials, FaqPage, Contact } from './pages/PublicPages'
 
 const MENU: [string, string][] = [
@@ -73,12 +76,31 @@ function Header() {
   )
 }
 
+// After a password-reset email link, take the member to the "set new password" page
+function RecoveryRedirect() {
+  const { session, loading } = useAuth()
+  const nav = useNavigate()
+  useEffect(() => {
+    if (loading || !session) return
+    let flag = false
+    try {
+      flag = sessionStorage.getItem('fc-recovery') === '1'
+      if (flag) sessionStorage.removeItem('fc-recovery')
+    } catch {
+      /* ignore */
+    }
+    if (flag) nav('/reset-password', { replace: true })
+  }, [loading, session])
+  return null
+}
+
 export default function App() {
   return (
     <HashRouter>
       <AuthProvider>
         <Header />
         <InstallPrompt />
+        <RecoveryRedirect />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
@@ -91,6 +113,8 @@ export default function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/account" element={<Account />} />
           <Route path="/pay" element={<Pay />} />
           <Route path="/renew" element={<Renew />} />
@@ -107,6 +131,7 @@ export default function App() {
           <Route path="/admin/routines" element={<AdminRoutines />} />
           <Route path="/admin/renewals" element={<AdminRenewals />} />
           <Route path="/admin/content" element={<AdminContent />} />
+          <Route path="/admin/tools" element={<AdminTools />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </AuthProvider>
