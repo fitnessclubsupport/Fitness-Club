@@ -1,40 +1,74 @@
+import { useState } from 'react'
 import { HashRouter, Routes, Route, Link } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
+import InstallPrompt from './components/InstallPrompt'
 import Home from './pages/Home'
 import Register from './pages/Register'
 import Login from './pages/Login'
 import Account from './pages/Account'
 import Pay from './pages/Pay'
-import Admin from './pages/Admin'
-import Gate from './pages/Gate'
-import CheckIn from './pages/CheckIn'
-import AdminAttendance from './pages/AdminAttendance'
+import Renew from './pages/Renew'
 import Member from './pages/Member'
 import Workout from './pages/Workout'
 import Profile from './pages/Profile'
+import CheckIn from './pages/CheckIn'
+import Admin from './pages/Admin'
+import Gate from './pages/Gate'
+import AdminAttendance from './pages/AdminAttendance'
 import AdminMember from './pages/AdminMember'
 import AdminWorkouts from './pages/AdminWorkouts'
+import AdminRoutines from './pages/AdminRoutines'
+import AdminRenewals from './pages/AdminRenewals'
+import AdminContent from './pages/AdminContent'
+import { About, Services, PlansPage, PersonalTraining, Gallery, Testimonials, FaqPage, Contact } from './pages/PublicPages'
+
+const MENU: [string, string][] = [
+  ['/', 'Home'],
+  ['/about', 'About'],
+  ['/services', 'Services'],
+  ['/plans', 'Membership plans'],
+  ['/personal-training', 'Personal training'],
+  ['/gallery', 'Gallery'],
+  ['/testimonials', 'Member stories'],
+  ['/faq', 'FAQs'],
+  ['/contact', 'Contact']
+]
 
 function Header() {
   const { session, profile } = useAuth()
+  const [open, setOpen] = useState(false)
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-800 bg-neutral-950/90 px-4 py-3 backdrop-blur">
-      <Link to="/" className="font-extrabold tracking-tight">
-        FC <span className="text-lime-400">WILSON GARDEN</span>
-      </Link>
-      <div className="flex items-center gap-2">
-        {profile?.role === 'admin' && (
-          <Link to="/admin" className="rounded-full border border-neutral-700 px-3 py-1.5 text-sm font-bold">
-            Admin
-          </Link>
-        )}
-        <Link
-          to={session ? '/account' : '/login'}
-          className="rounded-full bg-lime-400 px-4 py-1.5 text-sm font-bold text-black"
-        >
-          {session ? 'My Account' : 'Login'}
+    <header className="sticky top-0 z-20 border-b border-neutral-800 bg-neutral-950/95 backdrop-blur">
+      <div className="flex items-center justify-between px-4 py-3">
+        <Link to="/" onClick={() => setOpen(false)} className="font-extrabold tracking-tight">
+          FC <span className="text-lime-400">WILSON GARDEN</span>
         </Link>
+        <div className="flex items-center gap-2">
+          {profile?.role === 'admin' && (
+            <Link to="/admin" className="rounded-full border border-neutral-700 px-3 py-1.5 text-sm font-bold">Admin</Link>
+          )}
+          <Link to={session ? '/account' : '/login'} className="rounded-full bg-lime-400 px-4 py-1.5 text-sm font-bold text-black">
+            {session ? 'My Account' : 'Login'}
+          </Link>
+          <button
+            aria-label="Menu"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="rounded-full border border-neutral-700 px-3 py-1.5 text-sm font-bold"
+          >
+            {open ? '✕' : '☰'}
+          </button>
+        </div>
       </div>
+      {open && (
+        <nav className="border-t border-neutral-800 bg-neutral-950 px-4 py-2">
+          {MENU.map(([to, label]) => (
+            <Link key={to} to={to} onClick={() => setOpen(false)} className="block py-2.5 text-neutral-200">
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </header>
   )
 }
@@ -44,14 +78,25 @@ export default function App() {
     <HashRouter>
       <AuthProvider>
         <Header />
+        <InstallPrompt />
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/plans" element={<PlansPage />} />
+          <Route path="/personal-training" element={<PersonalTraining />} />
+          <Route path="/gallery" element={<Gallery />} />
+          <Route path="/testimonials" element={<Testimonials />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route path="/account" element={<Account />} />
           <Route path="/pay" element={<Pay />} />
+          <Route path="/renew" element={<Renew />} />
           <Route path="/member" element={<Member />} />
           <Route path="/workout/:slug" element={<Workout />} />
+          <Route path="/routine/:id" element={<Workout />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/checkin" element={<CheckIn />} />
           <Route path="/admin" element={<Admin />} />
@@ -59,6 +104,9 @@ export default function App() {
           <Route path="/admin/attendance" element={<AdminAttendance />} />
           <Route path="/admin/member/:id" element={<AdminMember />} />
           <Route path="/admin/workouts" element={<AdminWorkouts />} />
+          <Route path="/admin/routines" element={<AdminRoutines />} />
+          <Route path="/admin/renewals" element={<AdminRenewals />} />
+          <Route path="/admin/content" element={<AdminContent />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </AuthProvider>
