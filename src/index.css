@@ -42,7 +42,20 @@ body {
   to { transform: translateX(320%); }
 }
 
+@keyframes fc-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(-1deg); }
+  25% { transform: scale(1.04, 0.97) rotate(1deg); }
+  50% { transform: scale(0.97, 1.05) rotate(-0.5deg); }
+  75% { transform: scale(1.03, 0.98) rotate(1deg); }
+}
+@keyframes fc-confetti {
+  from { translate: 0 0; opacity: 1; }
+  to { translate: 0 108vh; opacity: 0.9; rotate: 720deg; }
+}
+
 /* ---------- helpers ---------- */
+.fc-flicker { animation: fc-flicker 1.1s ease-in-out infinite; transform-origin: 50% 100%; }
+.fc-confetti { animation-name: fc-confetti; animation-timing-function: linear; animation-fill-mode: forwards; }
 .fc-lift { animation: fc-lift 1.3s ease-in-out infinite; }
 .fc-shadow { animation: fc-shadow 1.3s ease-in-out infinite; }
 .fc-float { animation: fc-float 7s ease-in-out infinite; }
