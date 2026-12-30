@@ -23,6 +23,9 @@ import AdminContent from './pages/AdminContent'
 import AdminTools from './pages/AdminTools'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
+import Legal from './pages/Legal'
+import MyData from './pages/MyData'
+import Staff from './pages/Staff'
 import { About, Services, PlansPage, PersonalTraining, Gallery, Testimonials, FaqPage, Contact } from './pages/PublicPages'
 
 const MENU: [string, string][] = [
@@ -34,7 +37,9 @@ const MENU: [string, string][] = [
   ['/gallery', 'Gallery'],
   ['/testimonials', 'Member stories'],
   ['/faq', 'FAQs'],
-  ['/contact', 'Contact']
+  ['/contact', 'Contact'],
+  ['/privacy', 'Privacy policy'],
+  ['/terms', 'Terms and conditions']
 ]
 
 function Header() {
@@ -47,8 +52,10 @@ function Header() {
           FC <span className="text-lime-400">WILSON GARDEN</span>
         </Link>
         <div className="flex items-center gap-2">
-          {profile?.role === 'admin' && (
-            <Link to="/admin" className="rounded-full border border-neutral-700 px-3 py-1.5 text-sm font-bold">Admin</Link>
+          {(profile?.role === 'admin' || profile?.role === 'staff') && (
+            <Link to={profile.role === 'admin' ? '/admin' : '/staff'} className="rounded-full border border-neutral-700 px-3 py-1.5 text-sm font-bold">
+              {profile.role === 'admin' ? 'Admin' : 'Staff'}
+            </Link>
           )}
           <Link to={session ? '/account' : '/login'} className="rounded-full bg-lime-400 px-4 py-1.5 text-sm font-bold text-black">
             {session ? 'My Account' : 'Login'}
@@ -111,6 +118,10 @@ export default function App() {
           <Route path="/testimonials" element={<Testimonials />} />
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/privacy" element={<Legal slug="privacy" />} />
+          <Route path="/terms" element={<Legal slug="terms" />} />
+          <Route path="/my-data" element={<MyData />} />
+          <Route path="/staff" element={<Staff />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route path="/forgot" element={<ForgotPassword />} />
