@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, isConfigured } from '../supabase'
+import { Dumbbell } from '../components/Dumbbell'
 
 type Plan = {
   id: string
@@ -14,7 +15,7 @@ type Settings = { address: string | null; phone: string | null; email: string | 
 
 function PlanCard({ plan }: { plan: Plan }) {
   return (
-    <div className="rounded-2xl bg-neutral-900 p-5">
+    <div className="rounded-2xl bg-neutral-900 p-5 transition hover:-translate-y-1 hover:ring-1 hover:ring-lime-400/40">
       <div className="flex items-baseline justify-between">
         <h3 className="text-lg font-bold">{plan.name}</h3>
         <span className="text-2xl font-extrabold text-lime-400">₹{plan.price_inr.toLocaleString('en-IN')}</span>
@@ -65,12 +66,14 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-xl pb-16">
-      <section className="px-5 pb-10 pt-12">
-        <p className="text-sm font-semibold uppercase tracking-widest text-lime-400">Bengaluru</p>
-        <h1 className="mt-2 text-4xl font-black leading-tight">{gymName}</h1>
-        <p className="mt-3 text-neutral-400">Wilson Garden. Train with structure, consistency and support.</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/register" className="rounded-full bg-lime-400 px-6 py-3 font-bold text-black">
+      <section className="relative overflow-hidden px-5 pb-10 pt-12">
+        <div className="fc-glow pointer-events-none absolute -top-16 right-[-60px] h-64 w-64 rounded-full bg-lime-400/25 blur-3xl" />
+        <Dumbbell className="fc-float pointer-events-none absolute right-[-24px] top-6 w-36 opacity-20" />
+        <p className="fc-fade-up relative text-sm font-semibold uppercase tracking-widest text-lime-400">Bengaluru</p>
+        <h1 className="fc-fade-up fc-d1 relative mt-2 text-4xl font-black leading-tight">{gymName}</h1>
+        <p className="fc-fade-up fc-d2 relative mt-3 text-neutral-400">Wilson Garden. Train with structure, consistency and support.</p>
+        <div className="fc-fade-up fc-d3 relative mt-6 flex flex-wrap gap-3">
+          <Link to="/register" className="fc-btn rounded-full bg-lime-400 px-6 py-3 font-bold text-black shadow-lg shadow-lime-400/20">
             Join Now
           </Link>
           <a href="#plans" className="rounded-full border border-neutral-700 px-6 py-3 font-bold">
