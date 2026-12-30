@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
+import { Ring, Flame, CountUp } from '../components/Fx'
 
 type Cat = { id: string; slug: string; name: string; description: string | null }
 type Stats = { current: number; longest: number; total: number; today: boolean }
@@ -96,6 +97,7 @@ export default function Member() {
   const [att, setAtt] = useState<Set<string>>(new Set())
   const [sessions, setSessions] = useState<Sess[]>([])
   const [routines, setRoutines] = useState<RoutineLite[]>([])
+  const [goal, setGoal] = useState(3)
   const [ready, setReady] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -106,7 +108,7 @@ export default function Member() {
       const y = now.getFullYear()
       const mm = String(now.getMonth() + 1).padStart(2, '0')
       const last = new Date(y, now.getMonth() + 1, 0).getDate()
-      const [c, s, m, a, w, r] = await Promise.all([
+      const [c, s, m, a, w, r, gq] = await Promise.all([
         supabase.from('workout_categories').select('id,slug,name,description').order('sort_order'),
         supabase.rpc('my_streaks'),
         supabase
@@ -121,9 +123,10 @@ export default function Member() {
           .select('id,completed_at,duration_seconds,exercises_completed,sets_completed,total_reps,workout_categories(name),routines(name)')
           .order('completed_at', { ascending: false })
           .limit(30),
-        supabase.from('routine_assignments').select('routines(id,name,description)').eq('user_id', session.user.id).eq('active', true)
+        supabase.from('routine_assignments').select('routines(id,name,description)').eq('user_id', session.user.id).eq('active', true),
+        supabase.from('profiles').select('weekly_goal').eq('id', session.user.id).single()
       ])
-      const bad = c.error || s.error || m.error || a.error || w.error || r.error
+      const bad = c.error || s.error || m.error || a.error || w.error || r.error || gq.error
       if (bad) setErr(bad.message)
       setCats((c.data as Cat[]) || [])
       setStats((s.data as Stats) ?? null)
@@ -135,6 +138,7 @@ export default function Member() {
       )
       setAtt(new Set((a.data ?? []).map((r: { attended_on: string }) => r.attended_on)))
       setSessions((w.data as unknown as Sess[]) || [])
+      setGoal(gq.data?.weekly_goal ?? 3)
       setReady(true)
     })()
   }, [session])
@@ -172,6 +176,14 @@ export default function Member() {
   const weekCount = sessions.filter((s) => new Date(s.completed_at) >= monday).length
   const quote = QUOTES[Math.floor(Date.now() / 864e5) % QUOTES.length]
   const longest = stats?.longest ?? 0
+  const nextMilestone = MILESTONES.find((n) => n > (stats?.current ?? 0))
+
+  async function changeGoal(d: number) {
+    const g = Math.min(7, Math.max(1, goal + d))
+    if (g === goal) return
+    setGoal(g)
+    await supabase.from('profiles').update({ weekly_goal: g }).eq('id', session!.user.id)
+  }
 
   return (
     <main className="mx-auto max-w-xl space-y-5 p-5 pb-16">
@@ -193,25 +205,46 @@ export default function Member() {
       )}
 
       <section className="rounded-3xl bg-neutral-900 p-5">
-        <p className="text-4xl font-black">
-          <span className="inline-block animate-pulse">🔥</span> {stats?.current ?? 0} DAY STREAK!
-        </p>
+        <div className="flex items-center gap-4">
+          <Flame streak={stats?.current ?? 0} />
+          <p className="text-4xl font-black leading-tight">
+            <CountUp to={stats?.current ?? 0} /> DAY STREAK!
+          </p>
+        </div>
         <p className="mt-1 text-sm text-neutral-400">
           {stats?.today ? 'You are checked in today.' : 'Not checked in today yet.'}
         </p>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-neutral-800 p-3">
-            <p className="text-xl font-black text-lime-400">{stats?.longest ?? 0}</p>
+            <p className="text-xl font-black text-lime-400"><CountUp to={stats?.longest ?? 0} /></p>
             <p className="text-xs text-neutral-400">Longest streak</p>
           </div>
           <div className="rounded-xl bg-neutral-800 p-3">
-            <p className="text-xl font-black text-lime-400">{stats?.total ?? 0}</p>
+            <p className="text-xl font-black text-lime-400"><CountUp to={stats?.total ?? 0} /></p>
             <p className="text-xs text-neutral-400">Total visits</p>
           </div>
           <div className="rounded-xl bg-neutral-800 p-3">
-            <p className="text-xl font-black text-lime-400">{weekCount}</p>
+            <p className="text-xl font-black text-lime-400"><CountUp to={weekCount} /></p>
             <p className="text-xs text-neutral-400">Workouts this week</p>
           </div>
+        </div>
+        <div className="mt-5 grid grid-cols-3 gap-2">
+          <Ring value={weekCount} max={goal} label={`${weekCount}/${goal}`} caption="Workouts this week" />
+          <Ring
+            value={stats?.current ?? 0}
+            max={nextMilestone ?? Math.max(1, stats?.current ?? 1)}
+            label={nextMilestone ? `${stats?.current ?? 0}/${nextMilestone}` : '🏅'}
+            caption={nextMilestone ? `To the ${nextMilestone}-day badge` : 'All badges won!'}
+            color="#fb923c"
+          />
+          <Ring value={stats?.today ? 1 : 0} max={1} label={stats?.today ? '✓' : '0/1'} caption="Today's visit" color="#22d3ee" />
+        </div>
+        <div className="mt-3 flex items-center justify-center gap-3 text-xs text-neutral-400">
+          Weekly goal
+          <button onClick={() => changeGoal(-1)} aria-label="Lower goal" className="h-7 w-7 rounded-full border border-neutral-600 text-base text-white">−</button>
+          <span className="font-bold text-white">{goal}</span>
+          <button onClick={() => changeGoal(1)} aria-label="Raise goal" className="h-7 w-7 rounded-full border border-neutral-600 text-base text-white">+</button>
+          workouts
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {MILESTONES.map((n) => (

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
+import { Dumbbell } from '../components/Dumbbell'
+import { Ring, Confetti, CountUp } from '../components/Fx'
 
 type Cat = { id: string; slug: string; name: string; description: string | null }
 type Ex = {
@@ -148,6 +150,7 @@ export default function Workout() {
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [result, setResult] = useState<Result | null>(null)
+  const [goal, setGoal] = useState(3)
   const [message] = useState(() => DONE_MESSAGES[Math.floor(Math.random() * DONE_MESSAGES.length)])
 
   useEffect(() => {
@@ -206,6 +209,18 @@ export default function Workout() {
     return () => clearInterval(t)
   }, [started, running])
 
+  useEffect(() => {
+    if (!session) return
+    supabase
+      .from('profiles')
+      .select('weekly_goal')
+      .eq('id', session.user.id)
+      .single()
+      .then(({ data }) => {
+        if (data?.weekly_goal) setGoal(data.weekly_goal)
+      })
+  }, [session])
+
   if (loading || (session && !ready)) return <p className="p-6">Loading…</p>
   if (!session) return <Navigate to="/login" replace />
   if (!cat)
@@ -240,7 +255,9 @@ export default function Workout() {
   if (result)
     return (
       <main className="mx-auto max-w-xl p-6 text-center">
-        <p className="animate-bounce text-6xl">💪</p>
+        <Confetti />
+        <Dumbbell className="fc-lift mx-auto w-44 drop-shadow-[0_0_18px_rgba(163,230,53,0.5)]" />
+        <div className="fc-shadow mx-auto mt-1 h-2 w-24 rounded-full bg-lime-400/30 blur-sm" />
         <h1 className="mt-4 text-3xl font-black text-lime-400">Workout complete!</h1>
         <p className="mt-2 text-lg">{message}</p>
         <div className="mt-6 grid grid-cols-2 gap-3 text-left">
@@ -254,11 +271,14 @@ export default function Workout() {
           ).map(([k, v]) => (
             <div key={k} className="rounded-2xl bg-neutral-900 p-4">
               <p className="text-xs text-neutral-400">{k}</p>
-              <p className="text-2xl font-black">{v}</p>
+              <p className="text-2xl font-black">{typeof v === 'number' ? <CountUp to={v} /> : v}</p>
             </div>
           ))}
         </div>
-        <p className="mt-4 text-neutral-300">Workouts this week: <span className="font-bold text-lime-400">{result.week_workouts}</span></p>
+        <div className="mt-6 flex flex-col items-center">
+          <Ring value={result.week_workouts} max={goal} size={110} label={`${result.week_workouts}/${goal}`} />
+          <p className="mt-2 text-sm text-neutral-300">workouts this week (goal {goal})</p>
+        </div>
         <Link to="/member" className="mt-6 inline-block rounded-full bg-lime-400 px-6 py-3 font-bold text-black">
           Back to dashboard
         </Link>
