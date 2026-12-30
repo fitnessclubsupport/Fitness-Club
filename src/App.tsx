@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { HashRouter, Routes, Route, Link, useNavigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import InstallPrompt from './components/InstallPrompt'
+import { SplashGate } from './components/Dumbbell'
 import Home from './pages/Home'
 import Register from './pages/Register'
 import Login from './pages/Login'
@@ -105,6 +106,7 @@ export default function App() {
   return (
     <HashRouter>
       <AuthProvider>
+        <SplashGate />
         <Header />
         <InstallPrompt />
         <RecoveryRedirect />

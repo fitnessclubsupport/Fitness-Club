@@ -1,7 +1,81 @@
 @import "tailwindcss";
 
 body {
-  background: #0f0f0f;
+  background-color: #0f0f0f;
+  background-image: radial-gradient(ellipse at top, #1b2310 0%, #0f0f0f 55%);
+  background-attachment: fixed;
   color: #fff;
   font-family: system-ui, sans-serif;
+}
+
+/* ---------- keyframes ---------- */
+@keyframes fc-lift {
+  0%, 100% { transform: translateY(22px) scaleY(0.96); }
+  45%, 55% { transform: translateY(-14px) rotate(-1.5deg); }
+}
+@keyframes fc-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  50% { transform: scaleX(0.55); opacity: 0.3; }
+}
+@keyframes fc-float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, -12deg)); }
+  50% { transform: translateY(-14px) rotate(calc(var(--r, -12deg) + 6deg)); }
+}
+@keyframes fc-fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fc-page {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fc-dot {
+  0%, 80%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+@keyframes fc-glow {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.12); }
+}
+@keyframes fc-shine {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(320%); }
+}
+
+/* ---------- helpers ---------- */
+.fc-lift { animation: fc-lift 1.3s ease-in-out infinite; }
+.fc-shadow { animation: fc-shadow 1.3s ease-in-out infinite; }
+.fc-float { animation: fc-float 7s ease-in-out infinite; }
+.fc-glow { animation: fc-glow 5s ease-in-out infinite; }
+.fc-fade-up { animation: fc-fade-up 0.6s ease-out both; }
+.fc-d1 { animation-delay: 0.1s; }
+.fc-d2 { animation-delay: 0.2s; }
+.fc-d3 { animation-delay: 0.3s; }
+.fc-d4 { animation-delay: 0.4s; }
+.fc-dot { animation: fc-dot 1.2s ease-in-out infinite; }
+
+/* shimmer sweep on primary buttons */
+.fc-btn { position: relative; overflow: hidden; }
+.fc-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 30%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: translateX(-120%);
+}
+.fc-btn:hover::after,
+.fc-btn:focus-visible::after { animation: fc-shine 0.8s ease; }
+
+/* every page eases in when you open it */
+main { animation: fc-page 0.35s ease-out both; }
+
+/* buttons give a little press feedback */
+button:not(:disabled):active { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
