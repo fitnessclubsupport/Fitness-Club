@@ -118,6 +118,7 @@ export default function Account() {
           Log out
         </button>
         <Link to="/reset-password" className="text-sm text-lime-400 underline">Change password</Link>
+        <Link to="/my-data" className="text-sm text-lime-400 underline">My data and privacy</Link>
       </div>
     </main>
   )

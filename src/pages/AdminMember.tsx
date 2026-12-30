@@ -56,7 +56,7 @@ export default function AdminMember() {
   const [photo, setPhoto] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
-  const isAdmin = profile?.role === 'admin' && profile.status === 'active'
+  const isAdmin = (profile?.role === 'admin' || profile?.role === 'staff') && profile.status === 'active'
 
   useEffect(() => {
     if (!isAdmin || !id) return
@@ -93,13 +93,13 @@ export default function AdminMember() {
 
   if (loading || (session && !profile)) return <p className="p-6">Loading…</p>
   if (!session) return <Navigate to="/login" replace />
-  if (!isAdmin) return <p className="p-6">This area is for gym administrators only.</p>
+  if (!isAdmin) return <p className="p-6">This area is for gym staff only.</p>
   if (!ready) return <p className="p-6">Loading…</p>
   if (!p) return <p className="p-6">Member not found.</p>
 
   return (
     <main className="mx-auto max-w-2xl space-y-5 p-4 pb-16">
-      <Link to="/admin" className="text-sm text-lime-400">← Admin</Link>
+      <Link to={profile?.role === 'staff' ? '/staff' : '/admin'} className="text-sm text-lime-400">← Back</Link>
       {err && <p className="rounded bg-red-900/50 p-3 text-sm">{err}</p>}
 
       <section className="flex items-center gap-4 rounded-3xl bg-neutral-900 p-5">

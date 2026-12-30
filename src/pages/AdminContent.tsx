@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 
-type Tab = 'about' | 'services' | 'faqs' | 'testimonials' | 'gallery'
+type Tab = 'about' | 'services' | 'faqs' | 'testimonials' | 'gallery' | 'legal'
 
 const inp = 'w-full rounded-lg bg-neutral-800 p-2 text-sm outline-none focus:ring-2 focus:ring-lime-400'
 const btn = 'rounded-full px-4 py-1.5 text-sm font-bold disabled:opacity-50'
@@ -293,13 +293,64 @@ function Gallery() {
   )
 }
 
+/* ---------- Legal ---------- */
+type LegalRow = { gym_id: string; slug: string; title: string; body: string; published: boolean }
+function LegalEditor({ r }: { r: LegalRow }) {
+  const [title, setTitle] = useState(r.title)
+  const [body, setBody] = useState(r.body)
+  const [published, setPublished] = useState(r.published)
+  const [msg, setMsg] = useState<string | null>(null)
+  const open = (body.match(/\[[^\]]+\]/g) ?? []).length
+
+  async function save() {
+    if (published && open > 0 && !window.confirm(`There are still ${open} [BRACKETED] items to fill in. Publish anyway?`)) return
+    const { error } = await supabase
+      .from('legal_pages')
+      .update({ title: title.trim(), body, published, updated_at: new Date().toISOString() })
+      .eq('gym_id', r.gym_id)
+      .eq('slug', r.slug)
+    setMsg(error ? error.message : 'Saved')
+  }
+
+  return (
+    <div className="rounded-xl bg-neutral-900 p-3">
+      <input className={inp} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <textarea className={inp + ' mt-2'} rows={14} value={body} onChange={(e) => setBody(e.target.value)} />
+      <p className="mt-1 text-xs text-neutral-500">
+        Use a line starting with ## for a heading, and lines starting with - for bullet points. Leave a blank line between paragraphs.
+      </p>
+      {open > 0 && <p className="mt-1 text-xs text-orange-400">{open} [BRACKETED] items still to fill in.</p>}
+      <label className="mt-2 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} /> Published on the website
+      </label>
+      <div className="mt-2 flex items-center gap-3">
+        <button onClick={save} className={btn + ' bg-lime-400 text-black'}>Save</button>
+        {msg && <span className="text-xs text-neutral-300">{msg}</span>}
+      </div>
+    </div>
+  )
+}
+function LegalTab() {
+  const { rows, err } = useTable<LegalRow>('legal_pages', 'gym_id,slug,title,body,published', 'slug')
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-neutral-500">
+        These pages are drafts written by an AI assistant, not legal advice. Have a lawyer review them, fill in the [BRACKETED] items, then publish.
+      </p>
+      {err && <p className="rounded bg-red-900/50 p-3 text-sm">{err}</p>}
+      {rows.map((r) => <LegalEditor key={r.slug} r={r} />)}
+    </div>
+  )
+}
+
 /* ---------- shell ---------- */
 const TABS: [Tab, string][] = [
   ['about', 'About'],
   ['services', 'Services'],
   ['faqs', 'FAQs'],
   ['testimonials', 'Testimonials'],
-  ['gallery', 'Gallery']
+  ['gallery', 'Gallery'],
+  ['legal', 'Legal']
 ]
 
 export default function AdminContent() {
@@ -328,6 +379,7 @@ export default function AdminContent() {
       {tab === 'faqs' && <Faqs />}
       {tab === 'testimonials' && <Testimonials />}
       {tab === 'gallery' && <Gallery />}
+      {tab === 'legal' && <LegalTab />}
     </main>
   )
 }

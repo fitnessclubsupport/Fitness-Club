@@ -19,6 +19,7 @@ export default function Register() {
     plan_id: ''
   })
   const [busy, setBusy] = useState(false)
+  const [agree, setAgree] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
@@ -39,6 +40,13 @@ export default function Register() {
     setErr(null)
     if (f.password.length < 8) return setErr('Password must be at least 8 characters.')
     if (!f.plan_id) return setErr('Please choose a membership plan.')
+    const dob = new Date(f.date_of_birth)
+    const now = new Date()
+    let age = now.getFullYear() - dob.getFullYear()
+    if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age--
+    if (age < 18)
+      return setErr('Members under 18 need a parent or guardian to join at the gym. Please visit or call the gym.')
+    if (!agree) return setErr('Please accept the Privacy Policy and Terms to continue.')
     setBusy(true)
 
     const { data, error } = await supabase.auth.signUp({
@@ -49,7 +57,8 @@ export default function Register() {
           full_name: f.full_name.trim(),
           phone: f.phone.trim(),
           date_of_birth: f.date_of_birth,
-          gender: f.gender
+          gender: f.gender,
+          consent: 'true'
         }
       }
     })
@@ -75,7 +84,7 @@ export default function Register() {
     })
     setBusy(false)
     if (ins.error) return setErr('Account created, but the request failed: ' + ins.error.message)
-        nav('/pay')
+    nav('/pay')
   }
 
   if (msg)
@@ -118,6 +127,14 @@ export default function Register() {
             </option>
           ))}
         </select>
+        <label className="flex items-start gap-3 text-sm text-neutral-300">
+          <input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <span>
+            I am 18 or older and I agree to the{' '}
+            <Link to="/privacy" className="text-lime-400 underline">Privacy Policy</Link> and{' '}
+            <Link to="/terms" className="text-lime-400 underline">Terms</Link>.
+          </span>
+        </label>
         {err && <p className="rounded bg-red-900/50 p-3 text-sm">{err}</p>}
         <button disabled={busy} className="w-full rounded-full bg-lime-400 py-3 font-bold text-black disabled:opacity-50">
           {busy ? 'Submitting…' : 'Submit request'}

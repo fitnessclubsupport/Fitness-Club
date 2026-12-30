@@ -9,7 +9,7 @@ export default function Gate() {
   const [img, setImg] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [left, setLeft] = useState(30)
-  const isAdmin = profile?.role === 'admin' && profile.status === 'active'
+  const isAdmin = (profile?.role === 'admin' || profile?.role === 'staff') && profile.status === 'active'
 
   useEffect(() => {
     if (!isAdmin) return
@@ -70,7 +70,7 @@ export default function Gate() {
       <p className="mt-6 text-xs text-neutral-500">
         Keep this page open on a device at the entrance. Members must be logged in and have a verified membership.
       </p>
-      <Link to="/admin" className="mt-4 inline-block text-xs text-neutral-500 underline">Back to admin</Link>
+      <Link to={profile?.role === 'staff' ? '/staff' : '/admin'} className="mt-4 inline-block text-xs text-neutral-500 underline">Back</Link>
     </main>
   )
 }

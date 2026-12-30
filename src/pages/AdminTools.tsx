@@ -6,7 +6,7 @@ import { useAuth } from '../auth'
 
 type Person = { id: string; full_name: string | null; phone: string | null; email: string | null }
 type Plan = { id: string; name: string; price_inr: number }
-type Tab = 'payment' | 'walkin' | 'checkin' | 'dates' | 'log'
+type Tab = 'payment' | 'walkin' | 'checkin' | 'dates' | 'log' | 'staff' | 'privacy'
 type Pay = { method: string; plan: string; txn: string; note: string }
 
 const inp = 'w-full rounded-lg bg-neutral-800 p-2 text-sm outline-none focus:ring-2 focus:ring-lime-400'
@@ -109,6 +109,7 @@ function WalkInTab({ plans }: { plans: Plan[] }) {
   const [v, setV] = useState<Pay>({ method: 'Cash', plan: '', txn: '', note: '' })
   const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null)
   const [created, setCreated] = useState<{ email: string; password: string } | null>(null)
+  const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
 
@@ -119,6 +120,7 @@ function WalkInTab({ plans }: { plans: Plan[] }) {
     if (!f.full_name.trim() || !f.email.trim() || !f.phone.trim()) return setMsg({ t: 'Name, phone and email are required.', ok: false })
     if (f.password.length < 8) return setMsg({ t: 'Password must be at least 8 characters.', ok: false })
     if (!plan) return setMsg({ t: 'Choose a plan.', ok: false })
+    if (!agree) return setMsg({ t: 'Please confirm the member has agreed to the Privacy Policy and Terms.', ok: false })
     if (!window.confirm(`Create ${f.full_name.trim()} and record ${v.method} ${rupees(plan.price_inr)} for ${plan.name}?`)) return
     setBusy(true)
     try {
@@ -134,7 +136,8 @@ function WalkInTab({ plans }: { plans: Plan[] }) {
             full_name: f.full_name.trim(),
             phone: f.phone.trim(),
             date_of_birth: f.date_of_birth,
-            gender: f.gender
+            gender: f.gender,
+            consent: 'true'
           }
         }
       })
@@ -148,6 +151,7 @@ function WalkInTab({ plans }: { plans: Plan[] }) {
       })
       if (error) throw new Error('Account created, but activation failed: ' + error.message + '. Use the "Record payment" tab.')
       setCreated({ email: f.email.trim(), password: f.password })
+      setAgree(false)
       setMsg({ t: 'Member created and membership activated.', ok: true })
       setF({ full_name: '', phone: '', email: '', date_of_birth: '', gender: '', password: makePassword() })
       setV({ method: 'Cash', plan: '', txn: '', note: '' })
@@ -182,6 +186,10 @@ function WalkInTab({ plans }: { plans: Plan[] }) {
         <button onClick={() => setF({ ...f, password: makePassword() })} className={btn + ' shrink-0 border border-neutral-600'}>New</button>
       </div>
       <PayFields plans={plans} v={v} set={setV} />
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+        <span>The member is 18 or older (or a parent or guardian is present) and has agreed to the Privacy Policy and Terms.</span>
+      </label>
       <button disabled={busy} onClick={go} className={btn + ' bg-lime-400 text-black'}>
         {busy ? 'Creating…' : 'Create member and activate'}
       </button>
@@ -306,7 +314,9 @@ const LABELS: Record<string, string> = {
   manual_check_in: 'Manual check-in',
   set_dates: 'Changed membership dates',
   void_payment: 'Voided a payment',
-  view_private: 'Viewed emergency and health information'
+  view_private: 'Viewed emergency and health information',
+  erase_member: 'Erased a member\'s personal data',
+  set_role: 'Changed staff access'
 }
 
 function LogTab() {
@@ -395,13 +405,186 @@ function LogTab() {
   )
 }
 
+/* ---------- Staff accounts ---------- */
+type StaffRow = { id: string; full_name: string | null; email: string | null; phone: string | null }
+
+function StaffTab({ people }: { people: Person[] }) {
+  const [staff, setStaff] = useState<StaffRow[]>([])
+  const [user, setUser] = useState('')
+  const [f, setF] = useState({ full_name: '', phone: '', email: '', password: makePassword() })
+  const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null)
+  const [created, setCreated] = useState<{ email: string; password: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function load() {
+    const { data, error } = await supabase.from('profiles').select('id,full_name,email,phone').eq('role', 'staff').order('full_name')
+    if (error) return setMsg({ t: error.message, ok: false })
+    setStaff((data as StaffRow[]) || [])
+  }
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function setRole(id: string, role: 'staff' | 'member') {
+    if (!window.confirm(role === 'staff' ? 'Give this person front-desk staff access?' : 'Remove staff access?')) return
+    const { error } = await supabase.rpc('admin_set_role', { p_user: id, p_role: role })
+    if (error) return setMsg({ t: error.message, ok: false })
+    setMsg({ t: 'Updated.', ok: true })
+    setUser('')
+    load()
+  }
+
+  async function createStaff() {
+    setMsg(null)
+    setCreated(null)
+    if (!f.full_name.trim() || !f.email.trim() || f.password.length < 8) return setMsg({ t: 'Name, email and a password of 8+ characters are required.', ok: false })
+    setBusy(true)
+    try {
+      const temp = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
+      const su = await temp.auth.signUp({
+        email: f.email.trim(),
+        password: f.password,
+        options: { data: { full_name: f.full_name.trim(), phone: f.phone.trim() } }
+      })
+      if (su.error) throw su.error
+      const uid = su.data.user?.id
+      if (!uid || (su.data.user?.identities && su.data.user.identities.length === 0))
+        throw new Error('An account with this email already exists. Choose them from the member list below instead.')
+      const { error } = await supabase.rpc('admin_set_role', { p_user: uid, p_role: 'staff' })
+      if (error) throw error
+      setCreated({ email: f.email.trim(), password: f.password })
+      setF({ full_name: '', phone: '', email: '', password: makePassword() })
+      load()
+    } catch (e) {
+      setMsg({ t: errText(e), ok: false })
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-neutral-500">
+        Front-desk staff can see members, check people in, and open the gate QR screen. They cannot see payments, change plans, or change settings.
+        Each time staff open a member's emergency or health information it is recorded in the activity log.
+      </p>
+      <div>
+        <h3 className="mb-2 font-extrabold">Current staff</h3>
+        <div className="space-y-2">
+          {staff.map((s) => (
+            <div key={s.id} className="flex items-center justify-between rounded-xl bg-neutral-800 p-3 text-sm">
+              <span>{s.full_name ?? 'Unnamed'} <span className="text-neutral-400">{s.email}</span></span>
+              <button onClick={() => setRole(s.id, 'member')} className="text-xs text-red-300 underline">Remove access</button>
+            </div>
+          ))}
+          {staff.length === 0 && <p className="text-sm text-neutral-400">No staff accounts yet.</p>}
+        </div>
+      </div>
+      <div className="space-y-2 rounded-xl bg-neutral-800 p-3">
+        <h3 className="font-extrabold">Make an existing member staff</h3>
+        <Picker people={people} value={user} onChange={setUser} />
+        <button disabled={!user} onClick={() => setRole(user, 'staff')} className={btn + ' bg-lime-400 text-black'}>Give staff access</button>
+      </div>
+      <div className="space-y-2 rounded-xl bg-neutral-800 p-3">
+        <h3 className="font-extrabold">Create a new staff account</h3>
+        <input className={inp} placeholder="Full name" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />
+        <input className={inp} placeholder="Mobile number" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+        <input className={inp} placeholder="Email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+        <div className="flex gap-2">
+          <input className={inp} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} aria-label="Temporary password" />
+          <button onClick={() => setF({ ...f, password: makePassword() })} className={btn + ' shrink-0 border border-neutral-600'}>New</button>
+        </div>
+        <button disabled={busy} onClick={createStaff} className={btn + ' bg-lime-400 text-black'}>{busy ? 'Creating…' : 'Create staff account'}</button>
+      </div>
+      <Msg text={msg?.t ?? null} ok={msg?.ok} />
+      {created && (
+        <div className="rounded-xl bg-neutral-800 p-4 text-sm">
+          <p className="font-bold">Give this to the staff member</p>
+          <p className="mt-1 break-all">Email: {created.email}</p>
+          <p>Temporary password: <span className="font-mono">{created.password}</span></p>
+          <p className="mt-2 text-xs text-neutral-400">Shown only now. Ask them to change it from My Account.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ---------- Privacy requests ---------- */
+type Req = { id: string; user_id: string; status: string; requested_at: string; completed_at: string | null }
+
+function PrivacyTab() {
+  const [reqs, setReqs] = useState<Req[]>([])
+  const [names, setNames] = useState<Record<string, string>>({})
+  const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function load() {
+    const { data, error } = await supabase
+      .from('deletion_requests')
+      .select('id,user_id,status,requested_at,completed_at')
+      .order('requested_at', { ascending: false })
+      .limit(50)
+    if (error) return setMsg({ t: error.message, ok: false })
+    const list = (data as Req[]) || []
+    setReqs(list)
+    const ids = Array.from(new Set(list.map((r) => r.user_id)))
+    if (ids.length) {
+      const n = await supabase.from('profiles').select('id,full_name').in('id', ids)
+      setNames(Object.fromEntries((n.data ?? []).map((x: { id: string; full_name: string | null }) => [x.id, x.full_name ?? 'Unnamed'])))
+    }
+  }
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function erase(r: Req) {
+    const who = names[r.user_id] ?? 'this member'
+    if (!window.confirm(`Permanently erase the personal data of ${who}? Their login is disabled and this cannot be undone. Payment records are kept without personal details.`)) return
+    setBusy(true)
+    try {
+      const list = await supabase.storage.from('profile-photos').list(r.user_id)
+      const paths = (list.data ?? []).map((x) => `${r.user_id}/${x.name}`)
+      if (paths.length) await supabase.storage.from('profile-photos').remove(paths)
+      const { error } = await supabase.rpc('admin_erase_member', { p_request: r.id })
+      if (error) throw error
+      setMsg({ t: 'Erased.', ok: true })
+      load()
+    } catch (e) {
+      setMsg({ t: errText(e), ok: false })
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-neutral-500">
+        Members ask for erasure from their account. Payment screenshots are kept for accounting. Delete them yourself in Supabase Storage once your retention period ends.
+      </p>
+      <Msg text={msg?.t ?? null} ok={msg?.ok} />
+      {reqs.map((r) => (
+        <div key={r.id} className="rounded-xl bg-neutral-800 p-3 text-sm">
+          <p className="font-bold">{names[r.user_id] ?? 'Member'}</p>
+          <p className="text-neutral-400">
+            {r.status === 'pending' ? 'Requested ' + new Date(r.requested_at).toLocaleDateString('en-IN') : 'Completed ' + new Date(r.completed_at ?? r.requested_at).toLocaleDateString('en-IN')}
+          </p>
+          {r.status === 'pending' && (
+            <button disabled={busy} onClick={() => erase(r)} className={btn + ' mt-2 border border-red-500 text-red-300'}>Erase their data</button>
+          )}
+        </div>
+      ))}
+      {reqs.length === 0 && <p className="text-sm text-neutral-400">No requests.</p>}
+    </div>
+  )
+}
+
 /* ---------- shell ---------- */
 const TABS: [Tab, string][] = [
   ['payment', 'Record payment'],
   ['walkin', 'Walk-in member'],
   ['checkin', 'Manual check-in'],
   ['dates', 'Edit dates'],
-  ['log', 'Payments and log']
+  ['log', 'Payments and log'],
+  ['staff', 'Staff'],
+  ['privacy', 'Data requests']
 ]
 
 export default function AdminTools() {
@@ -451,6 +634,8 @@ export default function AdminTools() {
         {tab === 'checkin' && <CheckInTab people={people} />}
         {tab === 'dates' && <DatesTab people={people} />}
         {tab === 'log' && <LogTab />}
+        {tab === 'staff' && <StaffTab people={people} />}
+        {tab === 'privacy' && <PrivacyTab />}
       </div>
     </main>
   )
